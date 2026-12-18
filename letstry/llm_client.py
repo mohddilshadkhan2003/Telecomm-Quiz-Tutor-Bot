@@ -2,9 +2,9 @@ import os
 from typing import Optional
 
 try:
-    import openai
+    from openai import OpenAI
 except ImportError:
-    openai = None
+    OpenAI = None
 
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
 
@@ -17,11 +17,10 @@ class LLMClient:
     def __init__(self, model: str = "gpt-3.5-turbo"):
         self.model = model
         self.api_key = get_openai_api_key()
-        if openai is not None and self.api_key:
-            openai.api_key = self.api_key
+        self.client = OpenAI(api_key=self.api_key) if OpenAI is not None and self.api_key else None
 
     def evaluate_answer(self, question: str, user_answer: str, correct_answer: str, explanation: str, context: str) -> str:
-        if not self.api_key or openai is None:
+        if self.client is None:
             return self._fallback_evaluation(question, user_answer, correct_answer, explanation, context)
 
         prompt = (
@@ -35,14 +34,17 @@ class LLMClient:
             f"Key Explanation: {explanation}\n"
         )
 
-        response = openai.ChatCompletion.create(
+        response = self.client.chat.completions.create(
             model=self.model,
             messages=[{"role": "system", "content": "You are a helpful telecom education assistant."},
                       {"role": "user", "content": prompt}],
             temperature=0.2,
             max_tokens=350,
         )
-        return response.choices[0].message.content.strip()
+        content = response.choices[0].message.content
+        if not isinstance(content, str) or not content.strip():
+            raise RuntimeError("OpenAI returned an empty evaluation.")
+        return content.strip()
 
     @staticmethod
     def _fallback_evaluation(question: str, user_answer: str, correct_answer: str, explanation: str, context: str) -> str:

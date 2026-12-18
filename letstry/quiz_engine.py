@@ -1,8 +1,11 @@
 import json
 import os
-from typing import Any, Dict, List
+from typing import TYPE_CHECKING, Any, Dict, List
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from vector_db import InMemoryVectorDB
 
 DATA_FILE = os.path.join(os.path.dirname(__file__), "data", "plan_details.json")
 
