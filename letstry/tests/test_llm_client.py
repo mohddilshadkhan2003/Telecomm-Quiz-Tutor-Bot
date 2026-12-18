@@ -1,7 +1,29 @@
+import os
+import subprocess
+import sys
 from types import SimpleNamespace
+from pathlib import Path
 
 import llm_client
 from llm_client import LLMClient
+
+
+def test_loads_api_key_from_dotenv_before_module_initialization(tmp_path):
+    (tmp_path / ".env").write_text("OPENAI_API_KEY=dotenv-test-key\n", encoding="utf-8")
+    environment = os.environ.copy()
+    environment.pop("OPENAI_API_KEY", None)
+    environment["PYTHONPATH"] = str(Path(llm_client.__file__).parent)
+
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import llm_client; assert llm_client.get_openai_api_key() == 'dotenv-test-key'",
+        ],
+        check=True,
+        cwd=tmp_path,
+        env=environment,
+    )
 
 
 def test_evaluate_answer_uses_current_openai_client(monkeypatch):

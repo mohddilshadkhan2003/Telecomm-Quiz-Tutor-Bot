@@ -1,14 +1,10 @@
-import json
 import os
-from typing import Any, Dict, List
+from typing import Any, Dict
 
-from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 
 from llm_client import LLMClient
 from quiz_engine import build_context_text, build_vector_db, load_knowledge_base, retrieve_context
-
-load_dotenv()
 
 app = Flask(__name__, static_folder="static", template_folder="templates")
 
@@ -30,15 +26,25 @@ def find_question(question_id: str) -> Dict[str, Any]:
 def index() -> str:
     return render_template(
         "index.html",
-        questions=json.dumps(quiz_questions),
+        questions=quiz_questions,
     )
 
 
 @app.route("/evaluate", methods=["POST"])
 def evaluate() -> Any:
-    data = request.get_json(force=True)
-    question_id = data.get("question_id", "")
-    user_answer = data.get("user_answer", "").strip()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "A JSON object is required."}), 400
+
+    question_id = data.get("question_id")
+    user_answer = data.get("user_answer")
+    if not isinstance(question_id, str) or not isinstance(user_answer, str):
+        return jsonify({"error": "Question ID and answer must be strings."}), 400
+
+    question_id = question_id.strip()
+    user_answer = user_answer.strip()
+    if not question_id or not user_answer:
+        return jsonify({"error": "Question ID and answer are required."}), 400
 
     question = find_question(question_id)
     if not question:
@@ -74,4 +80,4 @@ def evaluate() -> Any:
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     host = os.environ.get("HOST", "127.0.0.1")
-    app.run(host=host, port=port, debug=True)
+    app.run(host=host, port=port, debug=os.environ.get("FLASK_DEBUG") == "1")

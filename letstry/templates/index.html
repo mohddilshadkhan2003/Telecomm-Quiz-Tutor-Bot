@@ -113,7 +113,7 @@ rm demo_temp.gif
     </main>
 
     <script>
-      const questions = JSON.parse('{{ questions|safe }}');
+      const questions = {{ questions|tojson }};
       let currentIndex = 0;
 
       const questionCounter = document.getElementById("question-counter");
@@ -128,12 +128,16 @@ rm demo_temp.gif
         const question = questions[currentIndex];
         questionCounter.textContent = `Question ${currentIndex + 1} of ${questions.length}`;
         questionText.textContent = question.question;
-        optionsContainer.innerHTML = question.options
-          .map(
-            (option, index) =>
-              `<button type="button" class="option-button" data-value="${option}">${index + 1}. ${option}</button>`
-          )
-          .join("");
+        optionsContainer.replaceChildren(
+          ...question.options.map((option, index) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "option-button";
+            button.dataset.value = option;
+            button.textContent = `${index + 1}. ${option}`;
+            return button;
+          })
+        );
         answerInput.value = "";
         resultCard.classList.add("hidden");
       }
@@ -163,27 +167,41 @@ rm demo_temp.gif
           return;
         }
 
-        const response = await fetch("/evaluate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question_id: question.id, user_answer: userAnswer }),
-        });
+        const submitButton = document.getElementById("submit-answer");
+        submitButton.disabled = true;
+        try {
+          const response = await fetch("/evaluate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question_id: question.id, user_answer: userAnswer }),
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.error || "Unable to evaluate your answer.");
+          }
 
-        const data = await response.json();
-        if (data.error) {
-          resultText.textContent = data.error;
+          resultText.textContent = data.evaluation;
+          snippets.replaceChildren(
+            ...data.snippet_cards.map((item) => {
+              const card = document.createElement("div");
+              card.className = "snippet";
+              const title = document.createElement("strong");
+              title.textContent = item.title;
+              const content = document.createElement("p");
+              content.textContent = item.content;
+              card.append(title, content);
+              return card;
+            })
+          );
+        } catch (error) {
+          resultText.textContent = error instanceof Error
+            ? error.message
+            : "Unable to evaluate your answer. Please try again.";
+          snippets.replaceChildren();
+        } finally {
           resultCard.classList.remove("hidden");
-          return;
+          submitButton.disabled = false;
         }
-
-        resultText.textContent = data.evaluation;
-        snippets.innerHTML = data.snippet_cards
-          .map(
-            (item) =>
-              `<div class="snippet"><strong>${item.title}</strong><p>${item.content}</p></div>`
-          )
-          .join("");
-        resultCard.classList.remove("hidden");
       });
 
       document.getElementById('start-quiz').addEventListener('click', () => {
