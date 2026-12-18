@@ -1,83 +1,59 @@
-# Telecomm Quiz & Tutor Bot
+# Telecomm Quiz Tutor Bot
 
-A modern AI-assisted learning experience for telecom concepts — generate targeted questions from telecom plan details, evaluate learner answers, and provide intelligent, personalized feedback.
+A Python learning app for telecom plan details, with a Flask web quiz and a command-line quiz. It retrieves relevant plan information from a local JSON knowledge base and provides answer feedback through OpenAI when configured, or a built-in local evaluator without an API key.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/Flask-Web%20App-000000?logo=flask&logoColor=white" alt="Flask" />
-  <img src="https://img.shields.io/badge/OpenAI-LLM%20Evaluation-412991?logo=openai&logoColor=white" alt="OpenAI" />
-</p>
+## Requirements
 
-## Why this project matters
+- Python 3.10 or later
+- OpenAI API key (optional)
 
-Telecommunication learning often requires a mix of domain knowledge, contextual understanding, and evaluation. This project brings those together in a lightweight and practical application that:
+## Install
 
-- extracts telecom knowledge from plan data
-- creates quiz questions based on relevant details
-- checks the learner's response against the expected answer
-- gives useful explanations and improvement guidance
-
-## Features
-
-- Vectorized knowledge retrieval from telecom data
-- AI-based quiz generation and answer assessment
-- Contextual support for telecom plan and service learning
-- Browser-based user interface
-- Explanation-driven feedback loop for self-improvement
-- Graceful fallback logic when no API key is configured
-
-## Quick start
-
-1. Go to the project folder:
+From this directory:
 
 ```bash
-cd letstry
+python -m pip install -r requirements.txt
 ```
 
-2. Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-3. Set your OpenAI API key (optional — the app has a local fallback if not provided):
-
-- macOS / Linux:
+For OpenAI-powered feedback, set `OPENAI_API_KEY` in your environment or create a `.env` file in this directory:
 
 ```bash
 export OPENAI_API_KEY="your_api_key_here"
 ```
 
-- Windows (PowerShell):
+PowerShell:
 
 ```powershell
-setx OPENAI_API_KEY "your_api_key_here"
+$env:OPENAI_API_KEY = "your_api_key_here"
 ```
 
-4. Start the app:
+Without a key, the built-in evaluator is used.
+
+## Start the web app
 
 ```bash
 python app.py
 ```
 
-5. Open the app in your browser:
+Visit [http://127.0.0.1:5000](http://127.0.0.1:5000). Set `HOST` or `PORT` to change the default host or port.
 
-```text
-http://127.0.0.1:5000
+## Start the command-line quiz
+
+```bash
+python telecomm_tutor.py
 ```
 
-## Data source
+## Knowledge base
 
-The project uses telecom plan information and quiz knowledge stored in the `data/` directory. These records are used to build the in-memory retrieval system and support answer evaluation.
+[`data/plan_details.json`](data/plan_details.json) contains the telecom plan details and quiz questions used by both apps. The project builds its in-memory retrieval store from these plan details at startup; edit the JSON file to update the available content.
 
-## Suggested enhancement roadmap
+## Tests
 
-- Add persistent database storage for quiz results and learner progress
-- Add user authentication and role-based access
-- Add test coverage and GitHub Actions CI
-- Upgrade the UI with a modern, polished dashboard
-- Extend support for more telecom domains and advanced learning modules
+From the repository root, install the test tools and run:
 
-## Maintainer
+```bash
+python -m pip install -r letstry/requirements.txt pytest flake8
+PYTHONPATH=letstry python -m pytest
+```
 
-Developed and maintained by: `@mohddilshadkhan2003`
+The GitHub Actions workflow also runs `flake8` and the test suite on pushes and pull requests.
